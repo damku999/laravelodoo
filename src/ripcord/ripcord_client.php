@@ -44,6 +44,7 @@ require_once(dirname(__FILE__).'/ripcord.php');
  * @link  http://wiki.moviemeter.nl/index.php/API Moviemeter API documentation
  * @package Ripcord
  */
+#[\AllowDynamicProperties]
 class Ripcord_Client 
 {
 	/**
@@ -123,7 +124,7 @@ class Ripcord_Client
 	 * @param object $rootClient Optional. Used internally when using namespaces.
 	 * @throws Ripcord_ConfigurationException (ripcord::xmlrpcNotInstalled) when the xmlrpc extension is not available.
 	 */
-	public function __construct( $url, array $options = null, $transport = null, $rootClient = null ) 
+	public function __construct( $url, $options = null, $transport = null, $rootClient = null ) 
 	{
 		if ( !isset($rootClient) ) {
 			$rootClient = $this;
@@ -310,6 +311,7 @@ class Ripcord_Client
  * This class extends Ripcord_Client only so it has access to its protected _multiCall
  * property.
  */
+#[\AllowDynamicProperties]
 class Ripcord_Client_MultiCall extends Ripcord_Client 
 {
 	
@@ -489,7 +491,7 @@ class  Ripcord_Transport_Stream implements Ripcord_Transport
 				ripcord::cannotAccessURL );
 		}
 
-		$this->responseHeaders = $http_response_header;
+		$this->responseHeaders = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
 		return $result;
 	}
 }
@@ -498,6 +500,7 @@ class  Ripcord_Transport_Stream implements Ripcord_Transport
  * This class implements the Ripcord_Transport interface using CURL.
  * @package Ripcord
  */
+#[\AllowDynamicProperties]
 class Ripcord_Transport_CURL implements Ripcord_Transport 
 {
 	/**

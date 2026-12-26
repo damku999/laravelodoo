@@ -1,176 +1,159 @@
-# LaravelOdoo
+# Laravel Odoo
 
-Odoo ERP API for Laravel. [Odoo website](https://www.odoo.com)
+Read and write Odoo ERP records from Laravel over XML-RPC.
 
+[![Version](https://img.shields.io/packagist/v/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
+[![Downloads](https://img.shields.io/packagist/dt/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
+![Laravel](https://img.shields.io/badge/Laravel-6%20to%2013-ff2d20?style=flat-square)
+![PHP](https://img.shields.io/badge/PHP-%5E5.6%7C%5E7.0%7C%5E8.0-777bb4?style=flat-square)
 
+**Interactive guide:** open [`docs/index.html`](docs/index.html) in a browser, pick your Laravel version and copy the matching steps.
 
+## Versions
 
-## Installation
+| Laravel | PHP that Laravel supports | This package |
+|---|---|---|
+| 13 | 8.3 to 8.5 | Tested on PHP 8.5 |
+| 12 | 8.2 to 8.5 | Tested on PHP 8.4 |
+| 11 | 8.2 to 8.4 | Tested on PHP 8.2 |
+| 10 | 8.1 to 8.3 | Tested on PHP 8.1 |
+| 9 | 8.0 to 8.2 | Tested on PHP 8.0 |
+| 8 | 7.3 to 8.1 | Tested on PHP 7.4 |
+| 7 | 7.2 to 8.0 | Tested on PHP 7.4 |
+| 6 | 7.2 to 8.0 | Tested on PHP 7.4 |
 
-type in console:
+Package PHP requirement: `^5.6|^7.0|^8.0`. Tests run against a small fake Odoo server, not a real one. Laravel 5.1 to 5.8 is allowed but not tested.
 
-```shel
+## Setup
+
+### 1. Install
+
+PHP 8 no longer ships the `xmlrpc` extension, so a PHP replacement is installed with the package.
+
+```bash
 composer require adapt-it/laravelodoo
 ```
 
-Register LaravelOdoo service by adding it to the providers array.
-```php
-'providers' => array(
-        ...
-        AdaptIT\LaravelOdoo\Providers\OdooServiceProvider::class
-    )
-```
-
-Let's add the Alias facade, add it to the aliases array.
-```php
-'aliases' => array(
-        ...
-        'Odoo' => AdaptIT\LaravelOdoo\Facades\Odoo::class,
-    )
-```
-    
-Publish the package's configuration file to the application's own config directory
+### 2. Register the provider (Laravel 11 to 13)
 
 ```php
+// bootstrap/providers.php
+return [
+    App\Providers\AppServiceProvider::class,
+    AdaptIT\LaravelOdoo\Providers\OdooServiceProvider::class,
+];
+```
+
+### 3. Register the provider (Laravel 6 to 10)
+
+```php
+// config/app.php
+'providers' => [
+    // ...
+    AdaptIT\LaravelOdoo\Providers\OdooServiceProvider::class,
+],
+```
+
+### 4. Publish the config
+
+```bash
 php artisan vendor:publish --provider="AdaptIT\LaravelOdoo\Providers\OdooServiceProvider" --tag="config"
 ```
 
-### Configuration
-
-After publishing the package config file, the base configuration for laravelodoo package is located in config/laravelodoo.php
-
-
-Also, you can dynamically update those values calling the available setter methods:
-
-`host($url)`, `username($username)`, `password($password)`, `db($name)`, `apiSuffix($name)`
-
-
-##  Usage samples
-
-Instance the main Odoo class:
+### 5. Enter your Odoo details
 
 ```php
-$odoo = new \AdaptIT\LaravelOdoo\Odoo();
-```
-You can get the Odoo API version just calling the version method:
-
-```php
-$version = $odoo->version();
-```
-> This methods doesn't require to be connected/Logged into the ERP.
-
-Connect and log into the ERP:
-
-```php
-$odoo = $odoo->connect();
+// config/laravelodoo.php
+'api-suffix' => 'xmlrpc/2',   // 'xmlrpc' for Odoo 7 and older
+'host'       => env('ODOO_HOST'),   // with http:// or https://
+'db'         => env('ODOO_DB'),
+'username'   => env('ODOO_USERNAME'),
+'password'   => env('ODOO_PASSWORD'),
 ```
 
-All needed configuration data is taken from `laravelodoo.php` config file. But you always may pass new values on the fly if required.
+## Usage
+
+<details>
+<summary><strong>Connect</strong></summary>
 
 ```php
-$this->odoo = $this->odoo
-            ->username('my-user-name')
-            ->password('my-password')
-            ->db('my-db')
-            ->host('https://my-host.com')
-            ->connect();
-```
-> // Note: `host` should contain 'http://' or 'https://'
+$odoo = (new \AdaptIT\LaravelOdoo\Odoo())->connect();
 
-After login, you can check the user identifier like follows:
-
-```php
-$userId= $this->odoo->getUid();
+$odoo->version();   // works without connecting
+$odoo->getUid();
+$odoo->can('read', 'res.partner');   // read, write, create, unlink
 ```
 
-You always can check the permission on a specific model:
+</details>
+
+<details>
+<summary><strong>Connect with other details</strong></summary>
 
 ```php
-$can = $odoo->can('read', 'res.partner');
-```
-> Permissions which can be checked: 'read','write','create','unlink'
-
-Method `search provides a collection of ids based on your conditions:
-
-```php
-$ids = $odoo->where('customer', '=', true)
-            ->search('res.partner');
-```
-
-You can limit the amount of data using `limit` method and use as many as condition you need:
-
-```php
-$ids = $odoo->where('is_company', true)
-            ->where('customer', '=', true)
-            ->limit(3)
-            ->search('res.partner');
+$odoo = (new \AdaptIT\LaravelOdoo\Odoo())
+    ->host('https://my-host.com')
+    ->db('my-db')
+    ->username('my-user-name')
+    ->password('my-password')
+    ->connect();
 ```
 
-If need to get a list of models, use the `get` method:
+</details>
+
+<details>
+<summary><strong>Find records</strong></summary>
 
 ```php
-$models = $odoo->where('customer', true)
-                ->limit(3)
-                ->get('res.partner');
-```
+$ids = $odoo->where('is_company', '=', true)->limit(3)->search('res.partner');
 
-Instead of retrieving all properties of the models, you can reduce it by adding `fields` method before the method `get`
+$partners = $odoo->where('is_company', '=', true)
+    ->limit(3)
+    ->fields('name')
+    ->get('res.partner');
 
-```php
-$models = $odoo->where('customer', true)
-                ->limit(3)
-                ->fields('name')
-                ->get('res.partner');
-```
-
-If not sure about what fields a model has, you can retrieve the model structure data by calling `fieldsOf` method:
-
-```php
 $structure = $odoo->fieldsOf('res.partner');
 ```
 
-Till now we have only retrieved data from the ERP but you can also Create and Delete records.
+</details>
 
-In order to create a new record just call `create` method as follows:
+<details>
+<summary><strong>Create, update and delete</strong></summary>
 
-```php
-$id = $odoo->create('res.partner',['name' => 'Jonh Odoo']);
-```
-> The method returns the id of the new record.
-
-For Deleting records we have the `delete` method:
+Call `where` before `update` and `delete`. Both return `true` unless there is an error.
 
 ```php
-$result = $odoo->where('name', 'Jonh Odoo')
-            ->delete('res.partner');
-```
-> Notice that before calling `delete` method you have to use `where`.
+$id = $odoo->create('res.partner', ['name' => 'John Odoo']);
 
-You can also remove records by ids like follows:
+$odoo->where('name', 'John Odoo')->update('res.partner', ['email' => 'john@example.com']);
+
+$odoo->where('name', 'John Odoo')->delete('res.partner');
+$odoo->deleteById('res.partner', $ids);
+```
+
+</details>
+
+<details>
+<summary><strong>Call any Odoo method</strong></summary>
 
 ```php
-$result = $odoo->deleteById('res.partner',$ids);
+$odoo->call('res.partner', 'search', [
+    [['is_company', '=', true]],
+], [
+    'offset' => 1,
+    'limit'  => 5,
+]);
 ```
 
-Update any record of your ERP:
+</details>
 
-```php
-$updated = $odoo->where('name', 'John Odoo')
-            ->update('res.partner',['name' => 'John Odoo Odoo','email' => 'Johndoe@odoo.com']);
-```
+## About WebMonks Technologies
 
-Notice that all `delete` and `update` methods always returns `true` except if there was an error.
+<a href="https://webmonks.in"><img src="docs/webmonks-technologies.png" alt="WebMonks Technologies" height="48"></a>
 
-`call` method is also available for those who want to set a custom API call:
+[WebMonks Technologies](https://webmonks.in) has built web apps, mobile apps and SaaS products since 2012, from Ahmedabad, India. Need help with a Laravel project? [Get in touch](https://webmonks.in) or email [info@webmonks.in](mailto:info@webmonks.in).
 
-```php
-$odoo->call('res.partner', 'search',[
-        [
-            ['is_company', '=', true],
-            ['customer', '=', true]
-        ]
-    ],[
-        'offset'=>1,
-        'limit'=>5
-    ]);
-```
+Our other Laravel packages: [Laravel Log Viewer](https://github.com/damku999/LaraLogViewer), [Exception Email](https://github.com/damku999/excptionemail), [Exception Notifier](https://github.com/damku999/exception-notifier), [Webmonks Support](https://github.com/damku999/support), [Laravel 2FA](https://github.com/webmonks-technologies/laravel-2fa), [Laravel API Modules](https://github.com/damku999/laravel-api-modules).
+
+## License
+
+MIT. See [LICENSE.txt](LICENSE.txt).
