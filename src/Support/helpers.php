@@ -27,6 +27,9 @@ function laravelodooConfig()
         }
     }
 
+    // Without Laravel there is no config: use the setters or new Odoo([...]).
+    if (!function_exists('app')) return [];
+
     $configuration = include(__DIR__ . '/../Config/config.php');
 
     return $configuration;

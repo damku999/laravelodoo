@@ -1,10 +1,12 @@
 {
     "name": "adapt-it/laravelodoo",
-    "description": "Odoo ERP API for Laravel",
+    "description": "Odoo ERP API for Laravel and plain PHP: JSON-2 (Odoo 19 and later) and XML-RPC",
     "keywords": [
         "odoo",
         "laravel",
         "erp",
+        "json-2",
+        "xml-rpc",
         "package"
     ],
     "license": "(MIT and GPL-3.0-only)",
@@ -24,6 +26,16 @@
         "classmap": [
             "src/ripcord"
         ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "AdaptIT\\LaravelOdoo\\Providers\\OdooServiceProvider"
+            ],
+            "aliases": {
+                "Odoo": "AdaptIT\\LaravelOdoo\\Facades\\Odoo"
+            }
+        }
     },
     "minimum-stability": "dev",
     "require": {

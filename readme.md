@@ -1,6 +1,6 @@
 # Laravel Odoo
 
-Read and write Odoo ERP records from Laravel over XML-RPC.
+Read and write Odoo ERP records from Laravel or plain PHP, with the JSON-2 API of Odoo 19 and later, or XML-RPC.
 
 [![Version](https://img.shields.io/packagist/v/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
 [![Downloads](https://img.shields.io/packagist/dt/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
@@ -18,6 +18,9 @@ The original stops at Laravel 8 and PHP 7. We connect newer Laravel projects to 
 |---|---|---|
 | Laravel versions | Up to 8 | 6 to 13 tested |
 | PHP 8 | No | Yes |
+| Odoo JSON-2 API with API keys | No | Yes, for Odoo 19 and later |
+| Large tables | Page through them by hand | `chunk()` |
+| Create many records | One call each | `createMany()` |
 | Sort records | No | `orderBy()` |
 | Read one record | Search first, then take it from the list | `find()` and `first()` |
 | Several Odoo servers | Set the details by hand each time | Named `connections` in the config |
@@ -39,7 +42,7 @@ For Laravel 5 projects on PHP 7 or older, the original is the tested choice.
 | 7 | 7.2 to 8.0 | Tested on PHP 7.4 |
 | 6 | 7.2 to 8.0 | Tested on PHP 7.4 |
 
-Package PHP requirement: `^5.6|^7.0|^8.0`. Tests run against a small fake Odoo server, not a real one. Laravel 5.1 to 5.8 is allowed but not tested.
+Package PHP requirement: `^5.6|^7.0|^8.0`. Tests run against a small fake Odoo server, not a real one. Its JSON-2 rules follow the Odoo 19 source code. Laravel 5.1 to 5.8 is allowed but not tested.
 
 ## Setup
 
@@ -51,7 +54,7 @@ PHP 8 no longer ships the `xmlrpc` extension, so a PHP replacement is installed 
 composer require adapt-it/laravelodoo
 ```
 
-### 2. Register the provider (Laravel 11 to 13)
+### 2. Register the provider (only if package discovery is off) (Laravel 11 to 13)
 
 ```php
 // bootstrap/providers.php
@@ -61,7 +64,7 @@ return [
 ];
 ```
 
-### 3. Register the provider (Laravel 6 to 10)
+### 3. Register the provider (only if package discovery is off) (Laravel 6 to 10)
 
 ```php
 // config/app.php
@@ -77,18 +80,99 @@ return [
 php artisan vendor:publish --provider="AdaptIT\LaravelOdoo\Providers\OdooServiceProvider" --tag="config"
 ```
 
-### 5. Enter your Odoo details
+### 5. Odoo 19 and later: set an API key
 
-```php
-// config/laravelodoo.php
-'api-suffix' => 'xmlrpc/2',   // 'xmlrpc' for Odoo 7 and older
-'host'       => env('ODOO_HOST'),   // with http:// or https://
-'db'         => env('ODOO_DB'),
-'username'   => env('ODOO_USERNAME'),
-'password'   => env('ODOO_PASSWORD'),
+In Odoo, open Preferences, Account Security, New API Key. A key lasts three months at most, so plan to replace it. With a key set, the package uses the JSON-2 API and needs no username or password. On odoo.com, the API needs the Custom plan.
+
+```env
+ODOO_HOST=https://my-company.odoo.com
+ODOO_DB=my-company
+ODOO_API_KEY=your-key
+```
+
+### 6. Odoo 18 and older: set a username and password
+
+This uses XML-RPC. Use `xmlrpc` as the suffix for Odoo 7 and older. If you published the config before version 1.2, publish it again to read these variables.
+
+```env
+ODOO_HOST=https://odoo.example.com
+ODOO_DB=my-db
+ODOO_USERNAME=me@example.com
+ODOO_PASSWORD=your-password
+ODOO_API_SUFFIX=xmlrpc/2
 ```
 
 ## Usage
+
+<details>
+<summary><strong>Use it without Laravel</strong></summary>
+
+Works in any PHP project with Composer. All methods on this page are the same.
+
+```php
+require 'vendor/autoload.php';
+
+$odoo = new \AdaptIT\LaravelOdoo\Odoo([
+    'host'    => 'https://my-company.odoo.com',
+    'db'      => 'my-company',
+    'api-key' => getenv('ODOO_API_KEY'),
+]);
+
+foreach ($odoo->fields('name', 'email')->limit(10)->get('res.partner') as $partner) {
+    echo $partner['name'], PHP_EOL;
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Sync a large table</strong></summary>
+
+Reads the records in groups, ordered by id. Return `false` to stop.
+
+```php
+$odoo->where('is_company', true)->fields('name', 'email')
+    ->chunk('res.partner', 500, function ($partners) {
+        foreach ($partners as $partner) {
+            Customer::updateOrCreate(['odoo_id' => $partner['id']], ['name' => $partner['name']]);
+        }
+    });
+```
+
+</details>
+
+<details>
+<summary><strong>Create an order and confirm it</strong></summary>
+
+`[0, 0, [...]]` is how Odoo adds a line to a new record. Each call is saved on its own, so a failed confirmation leaves a draft order.
+
+```php
+$orderId = $odoo->create('sale.order', [
+    'partner_id' => 5,
+    'order_line' => [[0, 0, ['product_id' => 12, 'product_uom_qty' => 2]]],
+]);
+
+$odoo->call('sale.order', 'action_confirm', [[$orderId]]);
+```
+
+</details>
+
+<details>
+<summary><strong>Handle errors</strong></summary>
+
+The code is the HTTP status when you use an API key.
+
+```php
+use AdaptIT\LaravelOdoo\Exceptions\OdooException;
+
+try {
+    $ids = $odoo->createMany('res.partner', [['name' => 'Asha'], ['name' => 'Ravi']]);
+} catch (OdooException $e) {
+    report($e);   // for example: Invalid apikey (401)
+}
+```
+
+</details>
 
 <details>
 <summary><strong>Sort, and read one record</strong></summary>
@@ -193,6 +277,8 @@ $odoo->deleteById('res.partner', $ids);
 <details>
 <summary><strong>Call any Odoo method</strong></summary>
 
+With an API key, methods outside the common ones need names for their arguments. Pass them in the last array. Your Odoo lists every model and method at `/doc`.
+
 ```php
 $odoo->call('res.partner', 'search', [
     [['is_company', '=', true]],
@@ -203,6 +289,11 @@ $odoo->call('res.partner', 'search', [
 ```
 
 </details>
+
+## Good to know
+
+- Odoo plans to remove XML-RPC in Odoo 22 (autumn 2028), and on Odoo Online in version 21.1 (winter 2027). Moving is a matter of setting `ODOO_API_KEY`: your code stays the same.
+- With XML-RPC, `can()` uses a method that Odoo 20 no longer has. Use an API key there.
 
 ## Credits
 

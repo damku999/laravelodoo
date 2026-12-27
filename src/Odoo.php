@@ -135,9 +135,27 @@ class Odoo
      */
     protected $context = [];
 
+    /**
+     * API key. When it is set, the JSON-2 API of Odoo 19 and later is used
+     * instead of XML-RPC.
+     *
+     * @var string
+     */
+    protected $apiKey;
+
+    /**
+     * Seconds to wait for an answer of the JSON-2 API
+     *
+     * @var integer
+     */
+    protected $timeout = 30;
+
 
     /**
      * Create a new Odoo instance
+     *
+     * @param string|array|null $connection name of a connection in the config, or
+     *        the settings themselves, which also works without Laravel
      */
     function __construct($connection = null)
     {
@@ -194,6 +212,13 @@ class Odoo
         $this->username = $username ?: $this->username;
         $this->password = $password ?: $this->password;
 
+        if ($this->apiKey) {
+            $user = $this->json()->call('res.users', 'context_get');
+            $this->uid = isset($user['uid']) ? $user['uid'] : null;
+
+            return $this;
+        }
+
         $this->auth($this->db, $this->username, $this->password, $array);
 
         return $this;
@@ -211,6 +236,15 @@ class Odoo
      */
     public function can($permission, $model, $withExceptions = false)
     {
+        if ($this->apiKey) {
+            $can = $this->json()->call($model, 'has_access', [], ['operation' => is_array($permission) ? reset($permission) : $permission]);
+
+            if (!$can && $withExceptions)
+                throw new OdooException("You are not allowed to do this on [$model].");
+
+            return $can;
+        }
+
         //Prevent user forgetting connect with the ERP.
         $this->autoConnect();
 
@@ -356,6 +390,15 @@ class Odoo
      */
     public function get($model)
     {
+        //One call, so records can't change between searching and reading.
+        if ($this->apiKey) {
+            $params = $this->buildParams('fields', 'limit', 'offset', 'order');
+            $condition = $this->condition ?: [[]];
+            $this->resetParams('fields', 'limit', 'offset', 'order', 'condition');
+
+            return $this->makeResponse($this->call($model, 'search_read', $condition, $params));
+        }
+
         $method = 'read';
 
         $ids = $this->search($model);
@@ -402,6 +445,36 @@ class Odoo
     }
 
     /**
+     * Go through many records in small groups, ordered by id.
+     * Return false from the callback to stop.
+     *
+     * @param string $model
+     * @param int $size
+     * @param callable $callback receives a Collection of records
+     * @return void
+     * @throws OdooException
+     */
+    public function chunk($model, $size, callable $callback)
+    {
+        $condition = $this->condition;
+        $fields = $this->fields;
+        $lastId = 0;
+
+        do {
+            //Starting after the last id stays correct when the callback changes records.
+            $this->condition = $condition;
+            $this->fields = $fields;
+            $this->order = null;
+
+            $records = $this->where('id', '>', $lastId)->orderBy('id')->limit($size)->get($model);
+
+            if ($records->isEmpty() || $callback($records) === false) return;
+
+            $lastId = $records->last()['id'];
+        } while ($records->count() >= $size);
+    }
+
+    /**
      * Retrieve Odoo version.
      * If key passed it returns the key value of the collection
      * No need authentication
@@ -411,6 +484,9 @@ class Odoo
      */
     public function version($key = null)
     {
+        if ($this->apiKey)
+            return $this->makeResponse(collect($this->json()->version()), $key);
+
         $urlCommon = $this->setApiEndPoint($this->commonEndPoint);
 
         $version = collect($this->getClient($urlCommon)->version());
@@ -445,10 +521,23 @@ class Odoo
     {
         $method = 'create';
 
-        $result = $this->call($model, $method, [$data]);
+        $result = $this->call($model, $method, $this->apiKey ? [[$data]] : [$data]);
 
 
         return $this->makeResponse($result, 0);
+    }
+
+    /**
+     * Create several records in one call and return their ids.
+     *
+     * @param string $model
+     * @param array $records list of records
+     * @return Collection
+     * @throws OdooException
+     */
+    public function createMany($model, array $records)
+    {
+        return $this->makeResponse($this->call($model, 'create', [array_values($records)]));
     }
 
     /**
@@ -523,13 +612,21 @@ class Odoo
     }
 
     /**
-     * Run execute_kw call with provided params.
+     * Call any method of a model: call($model, $method, $arguments, $namedArguments).
+     * For example call('sale.order', 'action_confirm', [[5]]).
      *
      * @param $params
      * @return Collection
+     * @throws OdooException
      */
     public function call($params)
     {
+        if ($this->apiKey) {
+            $args = func_get_args() + [null, null, [], []];
+
+            return collect($this->json()->call($args[0], $args[1], $args[2], $args[3], $this->context));
+        }
+
         //Prevent user forgetting connect with the ERP.
         $this->autoConnect();
 
@@ -606,6 +703,19 @@ class Odoo
     public function password($password)
     {
         $this->password = $password;
+
+        return $this;
+    }
+
+    /**
+     * Use an API key and the JSON-2 API of Odoo 19 and later.
+     *
+     * @param string $key
+     * @return $this
+     */
+    public function apiKey($key)
+    {
+        $this->apiKey = $key;
 
         return $this;
     }
@@ -710,6 +820,20 @@ class Odoo
      * PRIVATE METHODS
      * ****************
      */
+
+    /**
+     * Get a client for the JSON-2 API.
+     *
+     * @return JsonClient
+     * @throws OdooException
+     */
+    private function json()
+    {
+        if (empty($this->host))
+            throw new OdooException('You must provide the odoo host by host setter method');
+
+        return new JsonClient($this->host, $this->db, $this->apiKey, $this->timeout);
+    }
 
     /**
      * Authenticate into Odoo ERP.
@@ -825,9 +949,9 @@ class Odoo
     private function loadConfigData($connection = null)
     {
         //Load config data
-        $config = laravelodooConfig();
+        $config = is_array($connection) ? $connection : laravelodooConfig();
 
-        if ($connection !== null) {
+        if ($connection !== null && !is_array($connection)) {
             if (!isset($config['connections'][$connection]))
                 throw new OdooException("Odoo connection [$connection] is not in the config.");
 
@@ -839,11 +963,13 @@ class Odoo
         $this->suffix = laravelodooAddCharacter($this->suffix, '/');
 
         $this->host = array_key_exists('host', $config) ? $config['host'] : $this->host;
-        $this->host = laravelodooRemoveCharacter($this->host, '/');
+        $this->host = laravelodooRemoveCharacter((string) $this->host, '/');
 
         $this->db = array_key_exists('db', $config) ? $config['db'] : $this->db;
         $this->username = array_key_exists('username', $config) ? $config['username'] : $this->username;
         $this->password = array_key_exists('password', $config) ? $config['password'] : $this->password;
+        $this->apiKey = array_key_exists('api-key', $config) ? $config['api-key'] : $this->apiKey;
+        $this->timeout = array_key_exists('timeout', $config) ? $config['timeout'] : $this->timeout;
     }
 
 

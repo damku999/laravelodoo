@@ -59,7 +59,7 @@ footer{color:var(--soft);padding-block:3rem}
 <header>
 <a class=brand href="https://webmonks.in"><img src="webmonks-technologies.png" alt="WebMonks Technologies"></a>
 <h1>Laravel Odoo</h1>
-<p>Read and write Odoo ERP records from Laravel over XML-RPC.</p>
+<p>Read and write Odoo ERP records from Laravel or plain PHP, with the JSON-2 API of Odoo 19 and later, or XML-RPC.</p>
 <nav aria-label="Links"><a href="https://github.com/damku999/laravelodoo">GitHub</a><a href="https://packagist.org/packages/adapt-it/laravelodoo">Packagist</a></nav>
 </header>
 <main>
@@ -68,21 +68,48 @@ footer{color:var(--soft);padding-block:3rem}
 <div aria-live="polite"><p data-v="6">Laravel 6 runs on PHP 7.2 to 8.0. <strong>Tested on PHP 7.4</strong>.</p><p data-v="7">Laravel 7 runs on PHP 7.2 to 8.0. <strong>Tested on PHP 7.4</strong>.</p><p data-v="8">Laravel 8 runs on PHP 7.3 to 8.1. <strong>Tested on PHP 7.4</strong>.</p><p data-v="9">Laravel 9 runs on PHP 8.0 to 8.2. <strong>Tested on PHP 8.0</strong>.</p><p data-v="10">Laravel 10 runs on PHP 8.1 to 8.3. <strong>Tested on PHP 8.1</strong>.</p><p data-v="11">Laravel 11 runs on PHP 8.2 to 8.4. <strong>Tested on PHP 8.2</strong>.</p><p data-v="12">Laravel 12 runs on PHP 8.2 to 8.5. <strong>Tested on PHP 8.4</strong>.</p><p data-v="13">Laravel 13 runs on PHP 8.3 to 8.5. <strong>Tested on PHP 8.5</strong>.</p></div>
 </div>
 
-<section><h2>Setup</h2><ol><li><h3>Install</h3><p>PHP 8 no longer ships the <code>xmlrpc</code> extension, so a PHP replacement is installed with the package.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>composer require adapt-it/laravelodoo</code></pre></div></li><li data-v="11 12 13"><h3>Register the provider</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// bootstrap/providers.php
+<section><h2>Setup</h2><ol><li><h3>Install</h3><p>PHP 8 no longer ships the <code>xmlrpc</code> extension, so a PHP replacement is installed with the package.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>composer require adapt-it/laravelodoo</code></pre></div></li><li data-v="11 12 13"><h3>Register the provider (only if package discovery is off)</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// bootstrap/providers.php
 return [
     App\Providers\AppServiceProvider::class,
     AdaptIT\LaravelOdoo\Providers\OdooServiceProvider::class,
-];</code></pre></div></li><li data-v="6 7 8 9 10"><h3>Register the provider</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/app.php
+];</code></pre></div></li><li data-v="6 7 8 9 10"><h3>Register the provider (only if package discovery is off)</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/app.php
 &#039;providers&#039; =&gt; [
     // ...
     AdaptIT\LaravelOdoo\Providers\OdooServiceProvider::class,
-],</code></pre></div></li><li><h3>Publish the config</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>php artisan vendor:publish --provider=&quot;AdaptIT\LaravelOdoo\Providers\OdooServiceProvider&quot; --tag=&quot;config&quot;</code></pre></div></li><li><h3>Enter your Odoo details</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/laravelodoo.php
-&#039;api-suffix&#039; =&gt; &#039;xmlrpc/2&#039;,   // &#039;xmlrpc&#039; for Odoo 7 and older
-&#039;host&#039;       =&gt; env(&#039;ODOO_HOST&#039;),   // with http:// or https://
-&#039;db&#039;         =&gt; env(&#039;ODOO_DB&#039;),
-&#039;username&#039;   =&gt; env(&#039;ODOO_USERNAME&#039;),
-&#039;password&#039;   =&gt; env(&#039;ODOO_PASSWORD&#039;),</code></pre></div></li></ol></section>
-<section><h2>Why this package</h2><p>The original stops at Laravel 8 and PHP 7. We connect newer Laravel projects to Odoo, so we updated it and added things its users had asked for.</p><div class=compare tabindex=0><table><thead><tr><td></td><th scope=col>Edujugon/laradoo</th><th scope=col>This package</th></tr></thead><tbody><tr><th scope=row>Laravel versions</th><td>Up to 8</td><td>6 to 13 tested</td></tr><tr><th scope=row>PHP 8</th><td>No</td><td>Yes</td></tr><tr><th scope=row>Sort records</th><td>No</td><td><code>orderBy()</code></td></tr><tr><th scope=row>Read one record</th><td>Search first, then take it from the list</td><td><code>find()</code> and <code>first()</code></td></tr><tr><th scope=row>Several Odoo servers</th><td>Set the details by hand each time</td><td>Named <code>connections</code> in the config</td></tr><tr><th scope=row>Translated values</th><td>Pass the context by hand in <code>call()</code></td><td><code>context()</code></td></tr><tr><th scope=row><code>php artisan config:cache</code></th><td><code>env()</code> values in the config become empty</td><td>Works</td></tr></tbody></table></div><p>For Laravel 5 projects on PHP 7 or older, the original is the tested choice.</p></section><section><h2>Usage</h2><details><summary>Sort, and read one record</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;orderBy(&#039;name&#039;)-&gt;orderBy(&#039;id&#039;, &#039;desc&#039;)-&gt;limit(10)-&gt;get(&#039;res.partner&#039;);
+],</code></pre></div></li><li><h3>Publish the config</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>php artisan vendor:publish --provider=&quot;AdaptIT\LaravelOdoo\Providers\OdooServiceProvider&quot; --tag=&quot;config&quot;</code></pre></div></li><li><h3>Odoo 19 and later: set an API key</h3><p>In Odoo, open Preferences, Account Security, New API Key. A key lasts three months at most, so plan to replace it. With a key set, the package uses the JSON-2 API and needs no username or password. On odoo.com, the API needs the Custom plan.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>ODOO_HOST=https://my-company.odoo.com
+ODOO_DB=my-company
+ODOO_API_KEY=your-key</code></pre></div></li><li><h3>Odoo 18 and older: set a username and password</h3><p>This uses XML-RPC. Use <code>xmlrpc</code> as the suffix for Odoo 7 and older. If you published the config before version 1.2, publish it again to read these variables.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>ODOO_HOST=https://odoo.example.com
+ODOO_DB=my-db
+ODOO_USERNAME=me@example.com
+ODOO_PASSWORD=your-password
+ODOO_API_SUFFIX=xmlrpc/2</code></pre></div></li></ol></section>
+<section><h2>Why this package</h2><p>The original stops at Laravel 8 and PHP 7. We connect newer Laravel projects to Odoo, so we updated it and added things its users had asked for.</p><div class=compare tabindex=0><table><thead><tr><td></td><th scope=col>Edujugon/laradoo</th><th scope=col>This package</th></tr></thead><tbody><tr><th scope=row>Laravel versions</th><td>Up to 8</td><td>6 to 13 tested</td></tr><tr><th scope=row>PHP 8</th><td>No</td><td>Yes</td></tr><tr><th scope=row>Odoo JSON-2 API with API keys</th><td>No</td><td>Yes, for Odoo 19 and later</td></tr><tr><th scope=row>Large tables</th><td>Page through them by hand</td><td><code>chunk()</code></td></tr><tr><th scope=row>Create many records</th><td>One call each</td><td><code>createMany()</code></td></tr><tr><th scope=row>Sort records</th><td>No</td><td><code>orderBy()</code></td></tr><tr><th scope=row>Read one record</th><td>Search first, then take it from the list</td><td><code>find()</code> and <code>first()</code></td></tr><tr><th scope=row>Several Odoo servers</th><td>Set the details by hand each time</td><td>Named <code>connections</code> in the config</td></tr><tr><th scope=row>Translated values</th><td>Pass the context by hand in <code>call()</code></td><td><code>context()</code></td></tr><tr><th scope=row><code>php artisan config:cache</code></th><td><code>env()</code> values in the config become empty</td><td>Works</td></tr></tbody></table></div><p>For Laravel 5 projects on PHP 7 or older, the original is the tested choice.</p></section><section><h2>Usage</h2><details><summary>Use it without Laravel</summary><p>Works in any PHP project with Composer. All methods on this page are the same.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>require &#039;vendor/autoload.php&#039;;
+
+$odoo = new \AdaptIT\LaravelOdoo\Odoo([
+    &#039;host&#039;    =&gt; &#039;https://my-company.odoo.com&#039;,
+    &#039;db&#039;      =&gt; &#039;my-company&#039;,
+    &#039;api-key&#039; =&gt; getenv(&#039;ODOO_API_KEY&#039;),
+]);
+
+foreach ($odoo-&gt;fields(&#039;name&#039;, &#039;email&#039;)-&gt;limit(10)-&gt;get(&#039;res.partner&#039;) as $partner) {
+    echo $partner[&#039;name&#039;], PHP_EOL;
+}</code></pre></div></details><details><summary>Sync a large table</summary><p>Reads the records in groups, ordered by id. Return <code>false</code> to stop.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;where(&#039;is_company&#039;, true)-&gt;fields(&#039;name&#039;, &#039;email&#039;)
+    -&gt;chunk(&#039;res.partner&#039;, 500, function ($partners) {
+        foreach ($partners as $partner) {
+            Customer::updateOrCreate([&#039;odoo_id&#039; =&gt; $partner[&#039;id&#039;]], [&#039;name&#039; =&gt; $partner[&#039;name&#039;]]);
+        }
+    });</code></pre></div></details><details><summary>Create an order and confirm it</summary><p><code>[0, 0, [...]]</code> is how Odoo adds a line to a new record. Each call is saved on its own, so a failed confirmation leaves a draft order.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$orderId = $odoo-&gt;create(&#039;sale.order&#039;, [
+    &#039;partner_id&#039; =&gt; 5,
+    &#039;order_line&#039; =&gt; [[0, 0, [&#039;product_id&#039; =&gt; 12, &#039;product_uom_qty&#039; =&gt; 2]]],
+]);
+
+$odoo-&gt;call(&#039;sale.order&#039;, &#039;action_confirm&#039;, [[$orderId]]);</code></pre></div></details><details><summary>Handle errors</summary><p>The code is the HTTP status when you use an API key.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>use AdaptIT\LaravelOdoo\Exceptions\OdooException;
+
+try {
+    $ids = $odoo-&gt;createMany(&#039;res.partner&#039;, [[&#039;name&#039; =&gt; &#039;Asha&#039;], [&#039;name&#039; =&gt; &#039;Ravi&#039;]]);
+} catch (OdooException $e) {
+    report($e);   // for example: Invalid apikey (401)
+}</code></pre></div></details><details><summary>Sort, and read one record</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;orderBy(&#039;name&#039;)-&gt;orderBy(&#039;id&#039;, &#039;desc&#039;)-&gt;limit(10)-&gt;get(&#039;res.partner&#039;);
 
 $odoo-&gt;find(&#039;res.partner&#039;, 5);                       // one record or null
 $odoo-&gt;where(&#039;email&#039;, &#039;a@example.com&#039;)-&gt;first(&#039;res.partner&#039;);</code></pre></div></details><details><summary>Use several Odoo servers</summary><p>Values you leave out come from the main settings.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/laravelodoo.php
@@ -113,15 +140,15 @@ $structure = $odoo-&gt;fieldsOf(&#039;res.partner&#039;);</code></pre></div></de
 $odoo-&gt;where(&#039;name&#039;, &#039;John Odoo&#039;)-&gt;update(&#039;res.partner&#039;, [&#039;email&#039; =&gt; &#039;john@example.com&#039;]);
 
 $odoo-&gt;where(&#039;name&#039;, &#039;John Odoo&#039;)-&gt;delete(&#039;res.partner&#039;);
-$odoo-&gt;deleteById(&#039;res.partner&#039;, $ids);</code></pre></div></details><details><summary>Call any Odoo method</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;call(&#039;res.partner&#039;, &#039;search&#039;, [
+$odoo-&gt;deleteById(&#039;res.partner&#039;, $ids);</code></pre></div></details><details><summary>Call any Odoo method</summary><p>With an API key, methods outside the common ones need names for their arguments. Pass them in the last array. Your Odoo lists every model and method at <code>/doc</code>.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;call(&#039;res.partner&#039;, &#039;search&#039;, [
     [[&#039;is_company&#039;, &#039;=&#039;, true]],
 ], [
     &#039;offset&#039; =&gt; 1,
     &#039;limit&#039;  =&gt; 5,
 ]);</code></pre></div></details></section><section><h2>Credits</h2><p>Based on <a href="https://github.com/Edujugon/laradoo">Laradoo</a> by Eduardo Marcos (MIT). Most of the code is theirs. It includes the <a href="https://github.com/poef/ripcord">Ripcord</a> XML-RPC library by Auke van Slooten, Muze, whose files are marked GPL-3.0. Check that this licence suits your project before you ship it.</p></section>
-
+<section><h2>Good to know</h2><ul class=notes><li>Odoo plans to remove XML-RPC in Odoo 22 (autumn 2028), and on Odoo Online in version 21.1 (winter 2027). Moving is a matter of setting <code>ODOO_API_KEY</code>: your code stays the same.</li><li>With XML-RPC, <code>can()</code> uses a method that Odoo 20 no longer has. Use an API key there.</li></ul></section>
 <section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/webmonks-technologies/laravel-2fa">Laravel 2FA</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>, <a href="https://github.com/webmonks-technologies/india-toolkit">India Toolkit</a>, <a href="https://github.com/webmonks-technologies/laravel-document-numbers">Laravel Document Numbers</a>, <a href="https://github.com/webmonks-technologies/laravel-activitylog">Laravel Activity Log</a>, <a href="https://github.com/webmonks-technologies/laravel-encrypted-api-logs">Laravel Encrypted API Logs</a>.</p></section>
-<footer><p>Package PHP requirement: <code>^5.6|^7.0|^8.0</code>. Tests run against a small fake Odoo server, not a real one. Laravel 5.1 to 5.8 is allowed but not tested.</p></footer>
+<footer><p>Package PHP requirement: <code>^5.6|^7.0|^8.0</code>. Tests run against a small fake Odoo server, not a real one. Its JSON-2 rules follow the Odoo 19 source code. Laravel 5.1 to 5.8 is allowed but not tested.</p></footer>
 </main>
 <script>
 const pick = v => document.querySelectorAll('[data-v]').forEach(el => el.hidden = !el.dataset.v.split(' ').includes(v));
