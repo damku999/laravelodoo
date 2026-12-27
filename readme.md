@@ -4,6 +4,7 @@ Read and write Odoo ERP records from Laravel over XML-RPC.
 
 [![Version](https://img.shields.io/packagist/v/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
 [![Downloads](https://img.shields.io/packagist/dt/adapt-it/laravelodoo.svg?style=flat-square)](https://packagist.org/packages/adapt-it/laravelodoo)
+[![Stars](https://img.shields.io/github/stars/damku999/laravelodoo?style=flat-square&label=stars)](https://github.com/damku999/laravelodoo)
 ![Laravel](https://img.shields.io/badge/Laravel-6%20to%2013-ff2d20?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-%5E5.6%7C%5E7.0%7C%5E8.0-777bb4?style=flat-square)
 
