@@ -28,6 +28,8 @@ class OdooServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'laravelodoo');
+
         $this->app->bind(Odoo::class, function ($app) {
             return new Odoo();
         });

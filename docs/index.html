@@ -53,7 +53,7 @@ details>*+*{margin-top:.75rem}
 .about h2{margin-top:2rem}
 .cta{display:inline-block;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:.55rem 1rem;border-radius:.5rem;margin-right:.75rem}
 footer{color:var(--soft);padding-block:3rem}
-</style>
+.compare{overflow-x:auto}.compare table{border-collapse:collapse;width:100%;min-width:34rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:.6rem .8rem;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}</style>
 </head>
 <body>
 <header>
@@ -82,7 +82,17 @@ return [
 &#039;db&#039;         =&gt; env(&#039;ODOO_DB&#039;),
 &#039;username&#039;   =&gt; env(&#039;ODOO_USERNAME&#039;),
 &#039;password&#039;   =&gt; env(&#039;ODOO_PASSWORD&#039;),</code></pre></div></li></ol></section>
-<section><h2>Usage</h2><details><summary>Connect</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo = (new \AdaptIT\LaravelOdoo\Odoo())-&gt;connect();
+<section><h2>Why this package</h2><p>The original stops at Laravel 8 and PHP 7. We connect newer Laravel projects to Odoo, so we updated it and added things its users had asked for.</p><div class=compare tabindex=0><table><thead><tr><td></td><th scope=col>Edujugon/laradoo</th><th scope=col>This package</th></tr></thead><tbody><tr><th scope=row>Laravel versions</th><td>Up to 8</td><td>6 to 13 tested</td></tr><tr><th scope=row>PHP 8</th><td>No</td><td>Yes</td></tr><tr><th scope=row>Sort records</th><td>No</td><td><code>orderBy()</code></td></tr><tr><th scope=row>Read one record</th><td>Search first, then take it from the list</td><td><code>find()</code> and <code>first()</code></td></tr><tr><th scope=row>Several Odoo servers</th><td>Set the details by hand each time</td><td>Named <code>connections</code> in the config</td></tr><tr><th scope=row>Translated values</th><td>Pass the context by hand in <code>call()</code></td><td><code>context()</code></td></tr><tr><th scope=row><code>php artisan config:cache</code></th><td><code>env()</code> values in the config become empty</td><td>Works</td></tr></tbody></table></div><p>For Laravel 5 projects on PHP 7 or older, the original is the tested choice.</p></section><section><h2>Usage</h2><details><summary>Sort, and read one record</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;orderBy(&#039;name&#039;)-&gt;orderBy(&#039;id&#039;, &#039;desc&#039;)-&gt;limit(10)-&gt;get(&#039;res.partner&#039;);
+
+$odoo-&gt;find(&#039;res.partner&#039;, 5);                       // one record or null
+$odoo-&gt;where(&#039;email&#039;, &#039;a@example.com&#039;)-&gt;first(&#039;res.partner&#039;);</code></pre></div></details><details><summary>Use several Odoo servers</summary><p>Values you leave out come from the main settings.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// config/laravelodoo.php
+&#039;connections&#039; =&gt; [
+    &#039;shop&#039; =&gt; [&#039;host&#039; =&gt; env(&#039;SHOP_ODOO_HOST&#039;), &#039;db&#039; =&gt; env(&#039;SHOP_ODOO_DB&#039;)],
+],
+
+// In your code
+$shop = app(\AdaptIT\LaravelOdoo\Odoo::class)-&gt;connection(&#039;shop&#039;);
+$shop-&gt;count(&#039;sale.order&#039;);</code></pre></div></details><details><summary>Read translated values</summary><p>The language must be installed in Odoo.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo-&gt;context([&#039;lang&#039; =&gt; &#039;fr_FR&#039;])-&gt;fields(&#039;name&#039;)-&gt;get(&#039;product.template&#039;);</code></pre></div></details><details><summary>Connect</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$odoo = (new \AdaptIT\LaravelOdoo\Odoo())-&gt;connect();
 
 $odoo-&gt;version();   // works without connecting
 $odoo-&gt;getUid();
@@ -108,9 +118,9 @@ $odoo-&gt;deleteById(&#039;res.partner&#039;, $ids);</code></pre></div></details
 ], [
     &#039;offset&#039; =&gt; 1,
     &#039;limit&#039;  =&gt; 5,
-]);</code></pre></div></details></section>
+]);</code></pre></div></details></section><section><h2>Credits</h2><p>Based on <a href="https://github.com/Edujugon/laradoo">Laradoo</a> by Eduardo Marcos (MIT). Most of the code is theirs. It includes the <a href="https://github.com/poef/ripcord">Ripcord</a> XML-RPC library by Auke van Slooten, Muze, whose files are marked GPL-3.0. Check that this licence suits your project before you ship it.</p></section>
 
-<section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/webmonks-technologies/laravel-2fa">Laravel 2FA</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>.</p></section>
+<section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/webmonks-technologies/laravel-2fa">Laravel 2FA</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>, <a href="https://github.com/webmonks-technologies/india-toolkit">India Toolkit</a>, <a href="https://github.com/webmonks-technologies/laravel-document-numbers">Laravel Document Numbers</a>, <a href="https://github.com/webmonks-technologies/laravel-activitylog">Laravel Activity Log</a>, <a href="https://github.com/webmonks-technologies/laravel-encrypted-api-logs">Laravel Encrypted API Logs</a>.</p></section>
 <footer><p>Package PHP requirement: <code>^5.6|^7.0|^8.0</code>. Tests run against a small fake Odoo server, not a real one. Laravel 5.1 to 5.8 is allowed but not tested.</p></footer>
 </main>
 <script>

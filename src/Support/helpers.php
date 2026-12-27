@@ -14,6 +14,11 @@
  */
 function laravelodooConfig()
 {
+    // Works with "php artisan config:cache", where env() is empty.
+    if (function_exists('app') && app()->bound('config') && is_array(app('config')->get('laravelodoo'))) {
+        return app('config')->get('laravelodoo');
+    }
+
     if (function_exists('config_path')) {
         if (file_exists(config_path('laravelodoo.php'))) {
             $configuration = include(config_path('laravelodoo.php'));

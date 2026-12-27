@@ -8,4 +8,10 @@ return [
     'db'         => 'my-db',
     'username'   => 'my-username',
     'password'   => 'my-password',
+
+    // More Odoo servers. Use one with Odoo::connection('shop').
+    // Values you leave out are taken from the main settings above.
+    'connections' => [
+        // 'shop' => ['host' => 'https://shop.example.com', 'db' => 'shop', 'username' => '', 'password' => ''],
+    ],
 ];

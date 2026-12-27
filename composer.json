@@ -7,7 +7,7 @@
         "erp",
         "package"
     ],
-    "license": "MIT",
+    "license": "(MIT and GPL-3.0-only)",
     "authors": [
         {
             "name": "Darshan Baraiya",

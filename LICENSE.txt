@@ -1,6 +1,11 @@
 The MIT License (MIT)
 
-Copyright (c) <Darshan Baraiya>
+Copyright (c) <Eduardo Marcos> (original Laradoo package)
+Copyright (c) <Darshan Baraiya> (later changes)
+
+The files in src/ripcord are the Ripcord library, Copyright (C) 2010, Muze
+<www.muze.nl>, marked by their author as GPL-3.0. The text below does not
+apply to them. See http://opensource.org/licenses/gpl-3.0.html
 
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

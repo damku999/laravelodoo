@@ -121,13 +121,54 @@ class Odoo
      */
     protected $fields;
 
+    /**
+     * Sort order, for example "name asc, id desc"
+     *
+     * @var string
+     */
+    protected $order;
+
+    /**
+     * Odoo context, for example ['lang' => 'fr_FR']
+     *
+     * @var array
+     */
+    protected $context = [];
+
 
     /**
      * Create a new Odoo instance
      */
-    function __construct()
+    function __construct($connection = null)
     {
-        $this->loadConfigData();
+        $this->loadConfigData($connection);
+    }
+
+    /**
+     * Use another Odoo server from the "connections" list in the config.
+     * Returns a new instance, so two servers can be used side by side.
+     *
+     * @param string $name
+     * @return static
+     * @throws OdooException
+     */
+    public function connection($name)
+    {
+        return new static($name);
+    }
+
+    /**
+     * Set the Odoo context for every following call on this instance,
+     * for example ['lang' => 'fr_FR'] for translated values.
+     *
+     * @param array $context
+     * @return $this
+     */
+    public function context(array $context)
+    {
+        $this->context = $context;
+
+        return $this;
     }
 
     /**
@@ -170,6 +211,9 @@ class Odoo
      */
     public function can($permission, $model, $withExceptions = false)
     {
+        //Prevent user forgetting connect with the ERP.
+        $this->autoConnect();
+
         if (!is_array($permission)) $permission = [$permission];
 
         $can = collect($this->object->execute_kw(
@@ -224,6 +268,26 @@ class Odoo
     }
 
     /**
+     * Sort the records. Call it again to add a second field.
+     *
+     * @param string $field
+     * @param string $direction asc or desc
+     * @return $this
+     * @throws OdooException
+     */
+    public function orderBy($field, $direction = 'asc')
+    {
+        $direction = strtolower($direction);
+
+        if (!in_array($direction, ['asc', 'desc'], true))
+            throw new OdooException('Order direction must be "asc" or "desc".');
+
+        $this->order = ($this->order ? $this->order . ', ' : '') . $field . ' ' . $direction;
+
+        return $this;
+    }
+
+    /**
      * Set fields to retrieve.
      *
      * @param array $fields
@@ -251,10 +315,12 @@ class Odoo
 
         $params = $this->buildParams('limit', 'offset');
 
+        if ($this->order) $params['order'] = $this->order;
+
         $result = $this->call($model, $method, $condition, $params);
 
         //Reset params for future queries.
-        $this->resetParams('limit', 'offset', 'condition');
+        $this->resetParams('limit', 'offset', 'condition', 'order');
 
         return $this->makeResponse($result);
     }
@@ -309,6 +375,31 @@ class Odoo
         return $this->makeResponse($result);
     }
 
+
+    /**
+     * Get the first matching record, or null.
+     *
+     * @param string $model
+     * @return array|null
+     * @throws OdooException
+     */
+    public function first($model)
+    {
+        return $this->limit(1, $this->offset ?: 0)->get($model)->first();
+    }
+
+    /**
+     * Get one record by its id, or null if it does not exist.
+     *
+     * @param string $model
+     * @param int $id
+     * @return array|null
+     * @throws OdooException
+     */
+    public function find($model, $id)
+    {
+        return $this->where('id', '=', (int) $id)->first($model);
+    }
 
     /**
      * Retrieve Odoo version.
@@ -446,6 +537,12 @@ class Odoo
             [$this->db, $this->uid, $this->password],
             func_get_args()
         );
+
+        //The 7th argument of execute_kw holds the named parameters.
+        if ($this->context) {
+            if (!isset($args[5])) $args[5] = [];
+            $args[6] = array_merge(['context' => $this->context], isset($args[6]) ? $args[6] : []);
+        }
 
         return collect(call_user_func_array([$this->object, 'execute_kw'], $args));
     }
@@ -725,10 +822,17 @@ class Odoo
     /**
      * Load data from config file.
      */
-    private function loadConfigData()
+    private function loadConfigData($connection = null)
     {
         //Load config data
         $config = laravelodooConfig();
+
+        if ($connection !== null) {
+            if (!isset($config['connections'][$connection]))
+                throw new OdooException("Odoo connection [$connection] is not in the config.");
+
+            $config = array_merge($config, $config['connections'][$connection]);
+        }
 
 
         $this->suffix = array_key_exists('api-suffix', $config) ? $config['api-suffix'] : $this->suffix;

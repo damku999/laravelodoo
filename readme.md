@@ -10,6 +10,22 @@ Read and write Odoo ERP records from Laravel over XML-RPC.
 
 **[Open the interactive guide](https://damku999.github.io/laravelodoo/)** to pick your Laravel version and copy the matching steps.
 
+## Why this package
+
+The original stops at Laravel 8 and PHP 7. We connect newer Laravel projects to Odoo, so we updated it and added things its users had asked for.
+
+| | Edujugon/laradoo | This package |
+|---|---|---|
+| Laravel versions | Up to 8 | 6 to 13 tested |
+| PHP 8 | No | Yes |
+| Sort records | No | `orderBy()` |
+| Read one record | Search first, then take it from the list | `find()` and `first()` |
+| Several Odoo servers | Set the details by hand each time | Named `connections` in the config |
+| Translated values | Pass the context by hand in `call()` | `context()` |
+| `php artisan config:cache` | `env()` values in the config become empty | Works |
+
+For Laravel 5 projects on PHP 7 or older, the original is the tested choice.
+
 ## Versions
 
 | Laravel | PHP that Laravel supports | This package |
@@ -73,6 +89,47 @@ php artisan vendor:publish --provider="AdaptIT\LaravelOdoo\Providers\OdooService
 ```
 
 ## Usage
+
+<details>
+<summary><strong>Sort, and read one record</strong></summary>
+
+```php
+$odoo->orderBy('name')->orderBy('id', 'desc')->limit(10)->get('res.partner');
+
+$odoo->find('res.partner', 5);                       // one record or null
+$odoo->where('email', 'a@example.com')->first('res.partner');
+```
+
+</details>
+
+<details>
+<summary><strong>Use several Odoo servers</strong></summary>
+
+Values you leave out come from the main settings.
+
+```php
+// config/laravelodoo.php
+'connections' => [
+    'shop' => ['host' => env('SHOP_ODOO_HOST'), 'db' => env('SHOP_ODOO_DB')],
+],
+
+// In your code
+$shop = app(\AdaptIT\LaravelOdoo\Odoo::class)->connection('shop');
+$shop->count('sale.order');
+```
+
+</details>
+
+<details>
+<summary><strong>Read translated values</strong></summary>
+
+The language must be installed in Odoo.
+
+```php
+$odoo->context(['lang' => 'fr_FR'])->fields('name')->get('product.template');
+```
+
+</details>
 
 <details>
 <summary><strong>Connect</strong></summary>
@@ -147,13 +204,17 @@ $odoo->call('res.partner', 'search', [
 
 </details>
 
+## Credits
+
+Based on [Laradoo](https://github.com/Edujugon/laradoo) by Eduardo Marcos (MIT). Most of the code is theirs. It includes the [Ripcord](https://github.com/poef/ripcord) XML-RPC library by Auke van Slooten, Muze, whose files are marked GPL-3.0. Check that this licence suits your project before you ship it.
+
 ## About WebMonks Technologies
 
 <a href="https://webmonks.in"><img src="docs/webmonks-technologies.png" alt="WebMonks Technologies" height="48"></a>
 
 [WebMonks Technologies](https://webmonks.in) has built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project? [Get in touch](https://webmonks.in) or email [info@webmonks.in](mailto:info@webmonks.in).
 
-Our other Laravel packages: [Laravel Log Viewer](https://github.com/damku999/LaraLogViewer), [Exception Email](https://github.com/damku999/excptionemail), [Exception Notifier](https://github.com/damku999/exception-notifier), [Webmonks Support](https://github.com/damku999/support), [Laravel 2FA](https://github.com/webmonks-technologies/laravel-2fa), [Laravel API Modules](https://github.com/damku999/laravel-api-modules).
+Our other Laravel packages: [Laravel Log Viewer](https://github.com/damku999/LaraLogViewer), [Exception Email](https://github.com/damku999/excptionemail), [Exception Notifier](https://github.com/damku999/exception-notifier), [Webmonks Support](https://github.com/damku999/support), [Laravel 2FA](https://github.com/webmonks-technologies/laravel-2fa), [Laravel API Modules](https://github.com/damku999/laravel-api-modules), [India Toolkit](https://github.com/webmonks-technologies/india-toolkit), [Laravel Document Numbers](https://github.com/webmonks-technologies/laravel-document-numbers), [Laravel Activity Log](https://github.com/webmonks-technologies/laravel-activitylog), [Laravel Encrypted API Logs](https://github.com/webmonks-technologies/laravel-encrypted-api-logs).
 
 ## License
 
